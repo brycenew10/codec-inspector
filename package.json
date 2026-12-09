@@ -1,0 +1,15 @@
+{
+  "name": "codec-inspector",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @codec-inspector/web",
+    "build": "npm run build -w @codec-inspector/web",
+    "test": "npm run test -w @codec-inspector/core-ts",
+    "typecheck": "npm run typecheck -w @codec-inspector/web"
+  }
+}

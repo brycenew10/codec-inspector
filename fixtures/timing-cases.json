@@ -1,0 +1,219 @@
+{
+  "cases": [
+    {
+      "name": "clean cfr",
+      "input": {
+        "timescale": 30000,
+        "declaredDurationTicks": 300000,
+        "runs": [{ "count": 300, "delta": 1000 }],
+        "ctts": [],
+        "uniformSize": 500,
+        "sizeTable": null,
+        "frameCount": 300,
+        "sync": [1, 31, 61, 91, 121, 151, 181, 211, 241, 271],
+        "fileSize": 2000000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": []
+    },
+    {
+      "name": "gap",
+      "input": {
+        "timescale": 30,
+        "declaredDurationTicks": 90,
+        "runs": [
+          { "count": 30, "delta": 1 },
+          { "count": 1, "delta": 11 },
+          { "count": 49, "delta": 1 }
+        ],
+        "ctts": [],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 80,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "timestamp-gap", "severity": "warning", "frameNumber": 31 }]
+    },
+    {
+      "name": "vfr jitter",
+      "input": {
+        "timescale": 30000,
+        "declaredDurationTicks": 90400,
+        "runs": [
+          { "count": 40, "delta": 1000 },
+          { "count": 8, "delta": 1300 },
+          { "count": 40, "delta": 1000 }
+        ],
+        "ctts": [],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 88,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "vfr-jitter", "severity": "warning", "frameNumber": 41 }]
+    },
+    {
+      "name": "truncated file",
+      "input": {
+        "timescale": 30,
+        "declaredDurationTicks": 10,
+        "runs": [{ "count": 10, "delta": 1 }],
+        "ctts": [],
+        "uniformSize": 100,
+        "sizeTable": null,
+        "frameCount": 10,
+        "sync": "all",
+        "fileSize": 550,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [
+        { "kind": "truncated-sample", "severity": "error", "frameNumber": 6 },
+        { "kind": "truncated-file", "severity": "error", "frameNumber": 6 }
+      ]
+    },
+    {
+      "name": "long gop",
+      "input": {
+        "timescale": 24,
+        "declaredDurationTicks": 600,
+        "runs": [{ "count": 600, "delta": 1 }],
+        "ctts": [],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 600,
+        "sync": [1],
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "long-gop", "severity": "warning", "frameNumber": 1 }]
+    },
+    {
+      "name": "out of order",
+      "input": {
+        "timescale": 1000,
+        "declaredDurationTicks": 500,
+        "runs": [{ "count": 5, "delta": 100 }],
+        "ctts": [
+          { "count": 2, "offset": 0 },
+          { "count": 1, "offset": 15000 },
+          { "count": 2, "offset": 0 }
+        ],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 5,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "out-of-order", "severity": "warning", "frameNumber": 3 }]
+    },
+    {
+      "name": "negative timestamp",
+      "input": {
+        "timescale": 1000,
+        "declaredDurationTicks": 500,
+        "runs": [{ "count": 5, "delta": 100 }],
+        "ctts": [
+          { "count": 1, "offset": -500 },
+          { "count": 4, "offset": 0 }
+        ],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 5,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "negative-timestamp", "severity": "warning", "frameNumber": 1 }]
+    },
+    {
+      "name": "zero size",
+      "input": {
+        "timescale": 30,
+        "declaredDurationTicks": 4,
+        "runs": [{ "count": 4, "delta": 1 }],
+        "ctts": [],
+        "uniformSize": null,
+        "sizeTable": [100, 100, 0, 100],
+        "frameCount": 4,
+        "sync": "all",
+        "fileSize": 10000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "zero-size-sample", "severity": "error", "frameNumber": 3 }]
+    },
+    {
+      "name": "short index",
+      "input": {
+        "timescale": 100,
+        "declaredDurationTicks": 2000,
+        "runs": [{ "count": 10, "delta": 100 }],
+        "ctts": [],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 10,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "missing-frames", "severity": "warning", "frameNumber": 10 }]
+    },
+    {
+      "name": "bframe reorder is clean",
+      "input": {
+        "timescale": 30000,
+        "declaredDurationTicks": 8000,
+        "runs": [{ "count": 8, "delta": 1000 }],
+        "ctts": [
+          { "count": 1, "offset": 0 },
+          { "count": 1, "offset": 3000 },
+          { "count": 1, "offset": 1000 },
+          { "count": 1, "offset": 2000 },
+          { "count": 4, "offset": 0 }
+        ],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 8,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": []
+    },
+    {
+      "name": "zero duration",
+      "input": {
+        "timescale": 30000,
+        "declaredDurationTicks": 10000,
+        "runs": [
+          { "count": 5, "delta": 1000 },
+          { "count": 2, "delta": 0 },
+          { "count": 5, "delta": 1000 }
+        ],
+        "ctts": [],
+        "uniformSize": 10,
+        "sizeTable": null,
+        "frameCount": 12,
+        "sync": "all",
+        "fileSize": 100000,
+        "dataStart": 0,
+        "trackKind": "video"
+      },
+      "expect": [{ "kind": "duplicate-frames", "severity": "warning", "frameNumber": 6 }]
+    }
+  ]
+}

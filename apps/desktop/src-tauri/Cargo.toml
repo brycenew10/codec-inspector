@@ -1,0 +1,39 @@
+[package]
+name = "codec-inspector"
+version = "0.1.0"
+description = "Local media codec inspector"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "codec_inspector_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "codec-inspector"
+path = "src/main.rs"
+
+[[bin]]
+name = "inspect"
+path = "src/bin/inspect.rs"
+
+[[bin]]
+name = "memory_bench"
+path = "src/bin/memory_bench.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+memmap2 = "0.9"
+tokio = { version = "1", features = ["process", "io-util", "sync", "rt-multi-thread", "macros", "time"] }
+base64 = "0.22"
+
+[profile.release]
+lto = false
+codegen-units = 16
+panic = "abort"

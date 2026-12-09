@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "Local inspection only. No network, no shell from the webview, no broad filesystem access.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "dialog:allow-open"
+  ]
+}
