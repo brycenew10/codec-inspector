@@ -129,8 +129,8 @@ The desktop app runs FFmpeg and ffprobe as separate programs. It does not link t
 - License: **LGPL-2.1-or-later**.
 - Source: <https://ffmpeg.org> and <https://github.com/FFmpeg/FFmpeg>.
 - Linux and Windows binaries: BtbN [FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) `*-lgpl` artifacts, via `scripts/fetch-ffmpeg.sh`.
-- macOS arm64: static LGPL build published by [PattingHead/cutdone-ffmpeg](https://github.com/PattingHead/cutdone-ffmpeg) (no `--enable-gpl`, no `--enable-nonfree`).
-- macOS Intel: LGPL variant from [dfloresc/ffmpeg-macos-builds](https://github.com/dfloresc/ffmpeg-macos-builds).
+- macOS arm64: static LGPL build published by [PattingHead/cutdone-ffmpeg](https://github.com/PattingHead/cutdone-ffmpeg) (no `--enable-gpl`, no `--enable-nonfree`). It links only macOS system libraries.
+- macOS Intel: static LGPL-2.1-or-later core build from [soloradish/ffmpeg-dist](https://github.com/soloradish/ffmpeg-dist) release `v8.1.2-r1` (`ffmpeg-8.1.2-r1-core-macos-x86_64`). Configured with `--disable-gpl`, `--disable-nonfree`, `--disable-version3`, and `--enable-static`. FFmpeg and ffprobe link only `/usr/lib` and `/System`. Corresponding source is the `ffmpeg-8.1.2-r1-sources` archive on that release.
 
 The BtbN license text shipped with the Linux build we used for testing is in `apps/desktop/src-tauri/FFMPEG-LICENSE.txt`. The same note is on the About screen.
 

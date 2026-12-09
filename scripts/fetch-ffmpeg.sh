@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Download LGPL FFmpeg and ffprobe sidecars for a Tauri target triple.
 # Linux and Windows come from BtbN FFmpeg-Builds (*-lgpl).
-# macOS arm64 prefers the static LGPL build from PattingHead/cutdone-ffmpeg.
-# macOS x86_64 uses dfloresc/ffmpeg-macos-builds lgpl and rewrites dylib ids
-# so they load from the same directory as the sidecar.
+# macOS arm64 uses the static LGPL build from PattingHead/cutdone-ffmpeg.
+# macOS x86_64 uses the static LGPL core build from soloradish/ffmpeg-dist.
+# Both link only macOS system libraries. Do not ship a shared FFmpeg.
 set -euo pipefail
 
 TARGET="${1:-$(rustc -vV | sed -n 's/^host: //p')}"
@@ -12,6 +12,7 @@ DEST="$ROOT/apps/desktop/src-tauri/binaries"
 mkdir -p "$DEST"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
+SHA256=""
 
 case "$TARGET" in
   x86_64-unknown-linux-gnu)
@@ -31,8 +32,11 @@ case "$TARGET" in
     KIND=tar
     ;;
   x86_64-apple-darwin)
-    URL="https://github.com/dfloresc/ffmpeg-macos-builds/releases/download/v9.0.1-1/ffmpeg-9.0.1-1-lgpl-macos-x86_64.tar.xz"
+    # Static LGPL-2.1-or-later ffmpeg and ffprobe (built-in codecs, no GPL or
+    # nonfree libraries). SHA-256 is pinned to release v8.1.2-r1.
+    URL="https://github.com/soloradish/ffmpeg-dist/releases/download/v8.1.2-r1/ffmpeg-8.1.2-r1-core-macos-x86_64.tar.xz"
     KIND=tar
+    SHA256="64c5b59351e2a50de5d212c934c169fcaedf4c5d53d7a813ffb6a90d68b048fc"
     ;;
   *)
     echo "No LGPL FFmpeg URL mapped for $TARGET" >&2
@@ -42,6 +46,13 @@ esac
 
 echo "Fetching $URL"
 curl -L --fail --retry 3 -o "$WORKDIR/ffmpeg.archive" "$URL"
+if [[ -n "$SHA256" ]]; then
+  if command -v sha256sum >/dev/null 2>&1; then
+    echo "${SHA256}  $WORKDIR/ffmpeg.archive" | sha256sum -c -
+  else
+    echo "${SHA256}  $WORKDIR/ffmpeg.archive" | shasum -a 256 -c -
+  fi
+fi
 mkdir -p "$WORKDIR/src"
 if [[ "$KIND" == "zip" ]]; then
   # Git Bash on Windows runners does not always ship unzip. bsdtar extracts zip.
@@ -68,67 +79,6 @@ SUFFIX=""
 if [[ "$TARGET" == *windows* ]]; then SUFFIX=".exe"; fi
 install -m 755 "$FFMPEG" "$DEST/ffmpeg-${TARGET}${SUFFIX}"
 install -m 755 "$FFPROBE" "$DEST/ffprobe-${TARGET}${SUFFIX}"
-
-if [[ "$TARGET" == *-apple-darwin ]]; then
-  LIBDIR="$(find "$WORKDIR/src" -type d -name lib | head -1 || true)"
-  if [[ -n "${LIBDIR}" ]] && command -v install_name_tool >/dev/null; then
-    # Dereference symlinks so each dylib name is a real library Tauri can bundle.
-    find "$LIBDIR" \( -type f -o -type l \) -name '*.dylib' -exec cp -L {} "$DEST/" \;
-    rewrite() {
-      local bin="$1"
-      otool -L "$bin" | awk 'NR>1 {print $1}' | while read -r dep; do
-        base="$(basename "$dep")"
-        if [[ -f "$DEST/$base" ]]; then
-          install_name_tool -change "$dep" "@executable_path/$base" "$bin" || true
-        fi
-      done
-    }
-    rewrite "$DEST/ffmpeg-${TARGET}"
-    rewrite "$DEST/ffprobe-${TARGET}"
-    shopt -s nullglob
-    for lib in "$DEST"/*.dylib; do
-      rewrite "$lib"
-      if command -v codesign >/dev/null; then
-        codesign --force --sign - "$lib" || true
-      fi
-      # Tauri externalBin looks up "<name>-<triple>" and bundles it as "<name>".
-      mv "$lib" "$DEST/$(basename "$lib")-${TARGET}"
-    done
-    shopt -u nullglob
-    if command -v codesign >/dev/null; then
-      codesign --force --sign - "$DEST/ffmpeg-${TARGET}" || true
-      codesign --force --sign - "$DEST/ffprobe-${TARGET}" || true
-    fi
-    echo "macOS dylibs will be bundled next to the sidecar via externalBin."
-  fi
-fi
-
-# Tell Tauri which sidecars exist for this target. Arrays in a --config overlay
-# replace the list in tauri.conf.json, so this file is the full list.
-CONFIG="$ROOT/apps/desktop/src-tauri/ci-external-bin.json"
-bins=("binaries/ffmpeg" "binaries/ffprobe")
-shopt -s nullglob
-for lib in "$DEST"/*.dylib-"${TARGET}"; do
-  base="$(basename "$lib")"
-  bins+=("binaries/${base%-${TARGET}}")
-done
-shopt -u nullglob
-{
-  echo '{'
-  echo '  "bundle": {'
-  echo '    "externalBin": ['
-  for i in "${!bins[@]}"; do
-    comma=","
-    if (( i == ${#bins[@]} - 1 )); then
-      comma=""
-    fi
-    echo "      \"${bins[$i]}\"${comma}"
-  done
-  echo '    ]'
-  echo '  }'
-  echo '}'
-} > "$CONFIG"
-echo "Wrote $CONFIG"
 
 echo "Installed sidecars for $TARGET in $DEST"
 "$DEST/ffmpeg-${TARGET}${SUFFIX}" -version | head -1 || true

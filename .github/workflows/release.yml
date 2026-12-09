@@ -4,6 +4,12 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Build only this Rust target triple. Leave empty to build every target."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -51,6 +57,7 @@ jobs:
 
   build:
     needs: draft-release
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == '' || inputs.target == matrix.target }}
     permissions:
       contents: write
     strategy:
@@ -98,6 +105,37 @@ jobs:
       - name: Fetch LGPL FFmpeg sidecar
         shell: bash
         run: bash scripts/fetch-ffmpeg.sh ${{ matrix.target }}
+
+      - name: Check macOS sidecars link only system libraries
+        if: matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_bin() {
+            local bin="$1"
+            local dep
+            echo "otool -L ${bin}"
+            otool -L "$bin"
+            while IFS= read -r dep; do
+              [ -z "$dep" ] && continue
+              case "$dep" in
+                /usr/lib/*|/System/*) ;;
+                *)
+                  echo "Non-system dependency in ${bin}: ${dep}" >&2
+                  return 1
+                  ;;
+              esac
+            done < <(otool -L "$bin" | awk 'NR>1 {print $1}')
+          }
+          check_bin "apps/desktop/src-tauri/binaries/ffmpeg-${{ matrix.target }}"
+          check_bin "apps/desktop/src-tauri/binaries/ffprobe-${{ matrix.target }}"
+
+      - name: Run Intel ffprobe
+        if: matrix.os == 'macos-15-intel' && matrix.target == 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          apps/desktop/src-tauri/binaries/ffprobe-x86_64-apple-darwin -version
 
       # Empty signing secrets are still present as blank env vars and make
       # Tauri try to import a certificate. Forward only secrets that have a value.
@@ -149,7 +187,7 @@ jobs:
           prerelease: false
           includeUpdaterJson: false
           retryAttempts: 3
-          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/ci-external-bin.json
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
       - name: List installers
         shell: bash

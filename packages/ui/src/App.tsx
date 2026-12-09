@@ -439,7 +439,7 @@ export function App({ backend }: { backend: InspectorBackend }) {
             {about?.ffmpeg && <p className="mt-2 font-mono text-xs">{about.ffmpeg}</p>}
             {about?.ffprobe && <p className="font-mono text-xs">{about.ffprobe}</p>}
             <p className="mt-2 text-[12px] text-muted-foreground">
-              The desktop app runs FFmpeg and ffprobe as separate sidecar programs for waveforms, deep scans, and thumbnails. FFmpeg is licensed under the LGPL v2.1 or later. Source: https://ffmpeg.org and https://github.com/FFmpeg/FFmpeg. Builds are the LGPL variants from BtbN FFmpeg-Builds. This application does not link FFmpeg into its own binary.
+              The desktop app runs FFmpeg and ffprobe as separate sidecar programs for waveforms, deep scans, and thumbnails. FFmpeg is licensed under the LGPL v2.1 or later. Source: https://ffmpeg.org and https://github.com/FFmpeg/FFmpeg. Linux and Windows use the LGPL builds from BtbN FFmpeg-Builds. Apple silicon uses the static LGPL build from PattingHead/cutdone-ffmpeg. Intel macOS uses the static LGPL core build from soloradish/ffmpeg-dist (v8.1.2-r1). This application does not link FFmpeg into its own binary.
             </p>
             <button type="button" className="mt-3 h-7 rounded-md border border-border px-2 text-xs" onClick={() => setAboutOpen(false)}>Close</button>
           </div>
