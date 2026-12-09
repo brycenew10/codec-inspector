@@ -72,7 +72,8 @@ install -m 755 "$FFPROBE" "$DEST/ffprobe-${TARGET}${SUFFIX}"
 if [[ "$TARGET" == *-apple-darwin ]]; then
   LIBDIR="$(find "$WORKDIR/src" -type d -name lib | head -1 || true)"
   if [[ -n "${LIBDIR}" ]] && command -v install_name_tool >/dev/null; then
-    find "$LIBDIR" -name '*.dylib' -exec cp {} "$DEST/" \;
+    # Dereference symlinks so each dylib name is a real library Tauri can bundle.
+    find "$LIBDIR" \( -type f -o -type l \) -name '*.dylib' -exec cp -L {} "$DEST/" \;
     rewrite() {
       local bin="$1"
       otool -L "$bin" | awk 'NR>1 {print $1}' | while read -r dep; do
@@ -84,13 +85,50 @@ if [[ "$TARGET" == *-apple-darwin ]]; then
     }
     rewrite "$DEST/ffmpeg-${TARGET}"
     rewrite "$DEST/ffprobe-${TARGET}"
+    shopt -s nullglob
     for lib in "$DEST"/*.dylib; do
-      [[ -f "$lib" ]] || continue
       rewrite "$lib"
+      if command -v codesign >/dev/null; then
+        codesign --force --sign - "$lib" || true
+      fi
+      # Tauri externalBin looks up "<name>-<triple>" and bundles it as "<name>".
+      mv "$lib" "$DEST/$(basename "$lib")-${TARGET}"
     done
-    echo "macOS dylibs were copied beside the sidecar. Copy those .dylib files next to the bundled binary (Contents/MacOS)."
+    shopt -u nullglob
+    if command -v codesign >/dev/null; then
+      codesign --force --sign - "$DEST/ffmpeg-${TARGET}" || true
+      codesign --force --sign - "$DEST/ffprobe-${TARGET}" || true
+    fi
+    echo "macOS dylibs will be bundled next to the sidecar via externalBin."
   fi
 fi
+
+# Tell Tauri which sidecars exist for this target. Arrays in a --config overlay
+# replace the list in tauri.conf.json, so this file is the full list.
+CONFIG="$ROOT/apps/desktop/src-tauri/ci-external-bin.json"
+bins=("binaries/ffmpeg" "binaries/ffprobe")
+shopt -s nullglob
+for lib in "$DEST"/*.dylib-"${TARGET}"; do
+  base="$(basename "$lib")"
+  bins+=("binaries/${base%-${TARGET}}")
+done
+shopt -u nullglob
+{
+  echo '{'
+  echo '  "bundle": {'
+  echo '    "externalBin": ['
+  for i in "${!bins[@]}"; do
+    comma=","
+    if (( i == ${#bins[@]} - 1 )); then
+      comma=""
+    fi
+    echo "      \"${bins[$i]}\"${comma}"
+  done
+  echo '    ]'
+  echo '  }'
+  echo '}'
+} > "$CONFIG"
+echo "Wrote $CONFIG"
 
 echo "Installed sidecars for $TARGET in $DEST"
 "$DEST/ffmpeg-${TARGET}${SUFFIX}" -version | head -1 || true

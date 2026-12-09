@@ -149,7 +149,7 @@ jobs:
           prerelease: false
           includeUpdaterJson: false
           retryAttempts: 3
-          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/ci-external-bin.json
 
       - name: List installers
         shell: bash
