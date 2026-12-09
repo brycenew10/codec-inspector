@@ -57,10 +57,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          # macos-15 is the arm64 pool. macos-latest (macOS 26) stayed queued
+          # and the jobs were cancelled before a runner was assigned.
+          - os: macos-15
             target: aarch64-apple-darwin
             bundles: dmg
-          - os: macos-latest
+          - os: macos-15
             target: x86_64-apple-darwin
             bundles: dmg
           - os: windows-latest
