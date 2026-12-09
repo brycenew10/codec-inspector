@@ -57,7 +57,6 @@ jobs:
 
   build:
     needs: draft-release
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == '' || inputs.target == matrix.target }}
     permissions:
       contents: write
     strategy:
