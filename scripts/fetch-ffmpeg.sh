@@ -44,7 +44,12 @@ echo "Fetching $URL"
 curl -L --fail --retry 3 -o "$WORKDIR/ffmpeg.archive" "$URL"
 mkdir -p "$WORKDIR/src"
 if [[ "$KIND" == "zip" ]]; then
-  unzip -q "$WORKDIR/ffmpeg.archive" -d "$WORKDIR/src"
+  # Git Bash on Windows runners does not always ship unzip. bsdtar extracts zip.
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$WORKDIR/ffmpeg.archive" -d "$WORKDIR/src"
+  else
+    tar -xf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src"
+  fi
 else
   tar -xJf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src" || tar -xf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src"
 fi
