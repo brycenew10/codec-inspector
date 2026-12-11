@@ -16,10 +16,17 @@ path = "src/main.rs"
 [[bin]]
 name = "inspect"
 path = "src/bin/inspect.rs"
+required-features = ["tools"]
 
 [[bin]]
 name = "memory_bench"
 path = "src/bin/memory_bench.rs"
+required-features = ["tools"]
+
+[features]
+# Local helpers. Left out of the app bundle so codesign does not see unsigned
+# sibling executables next to the main binary.
+tools = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
