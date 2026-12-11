@@ -55,11 +55,22 @@ if [[ -n "$SHA256" ]]; then
 fi
 mkdir -p "$WORKDIR/src"
 if [[ "$KIND" == "zip" ]]; then
-  # Git Bash on Windows runners does not always ship unzip. bsdtar extracts zip.
+  # Git Bash on windows-latest has no unzip, and its tar does not read zip files.
+  archive="$WORKDIR/ffmpeg.archive"
+  dest="$WORKDIR/src"
   if command -v unzip >/dev/null 2>&1; then
-    unzip -q "$WORKDIR/ffmpeg.archive" -d "$WORKDIR/src"
+    unzip -q "$archive" -d "$dest"
   else
-    tar -xf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src"
+    if command -v cygpath >/dev/null 2>&1; then
+      archive="$(cygpath -w "$archive")"
+      dest="$(cygpath -w "$dest")"
+    fi
+    py="$(command -v python3 || command -v python || true)"
+    if [[ -z "$py" ]]; then
+      echo "Need unzip or python to extract the Windows FFmpeg zip" >&2
+      exit 1
+    fi
+    "$py" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$archive" "$dest"
   fi
 else
   tar -xJf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src" || tar -xf "$WORKDIR/ffmpeg.archive" -C "$WORKDIR/src"
