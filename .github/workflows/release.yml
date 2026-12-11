@@ -75,8 +75,8 @@ jobs:
         include:
           # Apple silicon on the arm64 pool. Intel stays on macos-15-intel so
           # ffprobe can run natively.
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
+          - os: macos-latest
+            target: aarch64-apple-darwin
             bundles: dmg
     runs-on: ${{ matrix.os }}
     steps:
