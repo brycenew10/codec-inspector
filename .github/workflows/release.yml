@@ -27,6 +27,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          # This tag only builds the Mac disks. Attach them to the existing
+          # v0.1.0 draft so they replace the old dmgs. Windows and Linux stay.
+          idv="$(gh release view "v0.1.0" --repo "${GITHUB_REPOSITORY}" --json databaseId,isDraft --jq 'select(.isDraft == true) | .databaseId' || true)"
+          if [ -n "${idv}" ]; then
+            tag="v0.1.0"
+            echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+            echo "release_id=${idv}" >> "$GITHUB_OUTPUT"
+            echo "Reusing v0.1.0 draft ${idv}"
+            exit 0
+          fi
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             tag="${GITHUB_REF_NAME}"
           else
@@ -71,12 +81,6 @@ jobs:
           - os: macos-15-intel
             target: x86_64-apple-darwin
             bundles: dmg
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            bundles: nsis
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            bundles: appimage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
