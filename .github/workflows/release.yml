@@ -213,10 +213,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app=""
-          for candidate in "apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/"*.app; do
-            app="$candidate"
+          dmg=""
+          for candidate in "apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/"*.dmg; do
+            dmg="$candidate"
             break
+          done
+          test -f "$dmg"
+          mnt="$(mktemp -d)"
+          cleanup() { hdiutil detach "$mnt" >/dev/null 2>&1 || true; rm -rf "$mnt"; }
+          trap cleanup EXIT
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          app=""
+          for candidate in "$mnt"/*.app "$mnt"/*/*.app; do
+            if [ -d "$candidate" ]; then
+              app="$candidate"
+              break
+            fi
           done
           test -d "$app"
           echo "Verifying ${app}"
