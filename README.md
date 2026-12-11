@@ -105,12 +105,11 @@ Then:
 
 Linux needs the usual Tauri packages: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, and a C toolchain.
 
-These builds are **unsigned**.
+macOS builds are **ad-hoc signed** (`signingIdentity` `-`). There is no Apple Developer certificate and no notarization. Gatekeeper shows the unidentified-developer prompt: right-click the app and choose **Open**, then confirm.
 
-- macOS Gatekeeper: right-click the app and choose **Open**, then confirm. Or `xattr -dr com.apple.quarantine` on the app after download.
-- Windows SmartScreen: **More info → Run anyway**.
+Windows builds are **unsigned**. SmartScreen: **More info → Run anyway**.
 
-Signing and notarization are wired as CI secrets and are optional: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. Leave them unset and the build stays unsigned.
+Updater signing and Apple notarization stay optional CI secrets: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. The release workflow forces `APPLE_SIGNING_IDENTITY=-` on macOS, so a developer certificate is not used.
 
 ### CI
 

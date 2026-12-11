@@ -33,7 +33,7 @@ jobs:
             tag="v0.1.0"
           fi
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          notes="Unsigned Codec Inspector installers. These builds are not code-signed. On macOS, right-click the app and choose Open the first time. On Windows, choose More info, then Run anyway."
+          notes="macOS builds are ad-hoc signed (no Apple Developer certificate and no notarization). Right-click the app and choose Open the first time. Windows builds are unsigned: if SmartScreen appears, choose More info, then Run anyway."
           id="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq "[.[] | select(.tag_name==\"${tag}\")][0].id // empty")"
           if [ -n "${id}" ]; then
             draft="$(gh api "repos/${GITHUB_REPOSITORY}/releases/${id}" --jq .draft)"
@@ -129,6 +129,19 @@ jobs:
           check_bin "apps/desktop/src-tauri/binaries/ffmpeg-${{ matrix.target }}"
           check_bin "apps/desktop/src-tauri/binaries/ffprobe-${{ matrix.target }}"
 
+      - name: Ad-hoc sign macOS sidecars
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for bin in \
+            "apps/desktop/src-tauri/binaries/ffmpeg-${{ matrix.target }}" \
+            "apps/desktop/src-tauri/binaries/ffprobe-${{ matrix.target }}"
+          do
+            codesign --force --sign - "$bin"
+            codesign -dv "$bin" 2>&1
+          done
+
       - name: Run Intel ffprobe
         if: matrix.os == 'macos-15-intel' && matrix.target == 'x86_64-apple-darwin'
         shell: bash
@@ -173,6 +186,13 @@ jobs:
           add_secret APPLE_PASSWORD "${APPLE_PASSWORD}"
           add_secret APPLE_TEAM_ID "${APPLE_TEAM_ID}"
 
+      # "-" is the ad-hoc identity. It overrides an empty or developer-certificate
+      # secret so these builds stay unnotarized and show the unidentified-developer prompt.
+      - name: Force ad-hoc macOS signing identity
+        if: runner.os == 'macOS'
+        shell: bash
+        run: echo 'APPLE_SIGNING_IDENTITY=-' >> "$GITHUB_ENV"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -187,6 +207,30 @@ jobs:
           includeUpdaterJson: false
           retryAttempts: 3
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Verify ad-hoc macOS signature
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=""
+          for candidate in "apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/"*.app; do
+            app="$candidate"
+            break
+          done
+          test -d "$app"
+          echo "Verifying ${app}"
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | tee /tmp/codesign-app.txt
+          grep -q 'Signature=adhoc' /tmp/codesign-app.txt
+          for bin in "$app/Contents/MacOS/"*; do
+            [ -f "$bin" ] || continue
+            if file "$bin" | grep -q 'Mach-O'; then
+              echo "==== ${bin} ===="
+              codesign -dv "$bin" 2>&1
+              codesign --verify --strict "$bin"
+            fi
+          done
 
       - name: List installers
         shell: bash
